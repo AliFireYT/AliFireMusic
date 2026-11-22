@@ -45,7 +45,7 @@ fun MusicApp(
     var shuffle by remember { mutableStateOf(false) }
     var repeat by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
     var activeContext by remember { mutableStateOf("library") }
-    var activeQueue by remember { mutableStateOf<List<Track>>(emptyList()) }
+    var activeQueue by remember { mutableStateOf<List<Track>>(emptyList()) }\n    var activeSource by remember { mutableStateOf<List<Track>>(emptyList()) }
     var selectedPlaylist by remember { mutableStateOf<List<Track>>(emptyList()) }
     var selectedPlaylistName by remember { mutableStateOf("") }
     var pendingAdd by remember { mutableStateOf<Track?>(null) }
@@ -101,7 +101,7 @@ fun MusicApp(
         tab = "player"
     }
 
-    fun applyShuffleToCurrentContext(enabled: Boolean, source: List<Track> = activeQueue, context: String = activeContext) {
+    fun applyShuffleToCurrentContext(enabled: Boolean, source: List<Track> = activeSource, context: String = activeContext) {
         shuffle = enabled
         if (source.isEmpty()) return
         val currentId = controller?.currentMediaItem?.mediaId?.toLongOrNull()
