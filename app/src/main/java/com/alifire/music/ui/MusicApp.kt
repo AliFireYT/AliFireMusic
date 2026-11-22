@@ -25,13 +25,13 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import com.alifire.music.model.Track
 
-private val Bg = Color(0xFF0F0A07)
-private val Surface = Color(0xFF1C120B)
-private val Surface2 = Color(0xFF241708)
-private val TextMain = Color(0xFFF5EBE0)
-private val Muted = Color(0xFFB7A290)
-private val Ember = Color(0xFFFF5A1F)
-private val Gold = Color(0xFFFFB238)
+private val Bg = Color(0xFF090A12)
+private val Surface = Color(0xFF151625)
+private val Surface2 = Color(0xFF202136)
+private val TextMain = Color(0xFFF4F4F8)
+private val Muted = Color(0xFF9293A8)
+private val Ember = Color(0xFF8B5CF6)
+private val Gold = Color(0xFF22D3EE)
 
 @Composable
 fun MusicApp(
@@ -128,7 +128,7 @@ fun MusicApp(
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).background(
-            Brush.verticalGradient(listOf(Color(0xFF211008), Bg, Bg))
+            Brush.verticalGradient(listOf(Color(0xFF17132A), Bg, Bg))
         ).padding(horizontal = 18.dp)) {
             Header()
             when (tab) {
