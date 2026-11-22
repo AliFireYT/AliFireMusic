@@ -37,7 +37,9 @@ private val Gold = Color(0xFFFFB238)
 fun MusicApp(
     tracks: List<Track>,
     controller: MediaController?,
-    onRescan: () -> Unit
+    onRescan: () -> Unit,
+    onRenameTrack: (Track, String) -> Unit,
+    onDeleteTrack: (Track) -> Unit
 ) {
     var tab by remember { mutableStateOf("library") }
     var query by remember { mutableStateOf("") }
@@ -52,7 +54,7 @@ fun MusicApp(
     var playlists by remember {
         mutableStateOf(loadPlaylists(prefs.getString("playlists", null), tracks))
     }
-    var pendingTrack by remember { mutableStateOf<Track?>(null) }
+    var pendingTrack by remember { mutableStateOf<Track?>(null) }\n    var managingTrack by remember { mutableStateOf<Track?>(null) }\n    var renameValue by remember { mutableStateOf("") }\n    var confirmDelete by remember { mutableStateOf<Track?>(null) }
 
     fun persistPlaylists(updated: Map<String, List<Track>>) {
         playlists = updated
@@ -117,13 +119,13 @@ fun MusicApp(
                     }
                     tab = "library"
                     activeContext = "library"
-                }, icon = { Icon(Icons.Default.LibraryMusic, null) }, label = { Text("کتابخانه") })
+                }, icon = { Icon(Icons.Default.LibraryMusic, null) }, label = { Text("Library") })
                 NavigationBarItem(selected = tab == "search", onClick = { tab = "search" },
-                    icon = { Icon(Icons.Default.Search, null) }, label = { Text("جست‌وجو") })
+                    icon = { Icon(Icons.Default.Search, null) }, label = { Text("Search") })
                 NavigationBarItem(selected = tab == "playlists", onClick = { tab = "playlists" },
-                    icon = { Icon(Icons.Default.QueueMusic, null) }, label = { Text("پلی‌لیست") })
+                    icon = { Icon(Icons.Default.QueueMusic, null) }, label = { Text("Playlists") })
                 NavigationBarItem(selected = tab == "player", onClick = { tab = "player" },
-                    icon = { Icon(Icons.Default.GraphicEq, null) }, label = { Text("پخش") })
+                    icon = { Icon(Icons.Default.GraphicEq, null) }, label = { Text("Player") })
             }
         }
     ) { padding ->
@@ -133,9 +135,9 @@ fun MusicApp(
             Header()
             when (tab) {
                 "library" -> {
-                    SectionTitle("تمام آهنگ‌ها", "${tracks.size} آهنگ")
+                    SectionTitle("All songs", "${tracks.size} tracks")
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        ActionChip("پخش تصادفی", shuffle, Icons.Default.Shuffle) {
+                        ActionChip("Player تصادفی", shuffle, Icons.Default.Shuffle) {
                             val next = !shuffle
                             applyShuffleToCurrentContext(next)
                             if (controller?.mediaItemCount == 0) {
@@ -143,16 +145,16 @@ fun MusicApp(
                             }
                         }
                         Spacer(Modifier.width(8.dp))
-                        OutlinedButton(onClick = onRescan) { Text("اسکن مجدد") }
+                        OutlinedButton(onClick = onRescan) { Text("Rescan") }
                     }
-                    TrackList(tracks, controller, onAdd = { pendingTrack = it }) { track -> startQueue(tracks, track, "library") }
+                    TrackList(tracks, controller, onAdd = { pendingTrack = it }, onManage = { managingTrack = it }) { track -> startQueue(tracks, track, "library") }
                 }
                 "search" -> {
-                    SectionTitle("جست‌وجو", "${searchResults.size} نتیجه")
+                    SectionTitle("Search", "${searchResults.size} results")
                     OutlinedTextField(
                         value = query, onValueChange = { query = it },
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("نام آهنگ، خواننده یا آلبوم") },
+                        placeholder = { Text("نام tracks، خواننده یا آلبوم") },
                         leadingIcon = { Icon(Icons.Default.Search, null) },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
@@ -166,13 +168,13 @@ fun MusicApp(
                             val next = !shuffle
                             applyShuffleToCurrentContext(next)
                         }
-                        Text("  ترتیب تصادفی فقط بین نتایج جست‌وجو", color = Muted, fontSize = 11.sp)
+                        Text("  ترتیب تصادفی فقط بین نتایج Search", color = Muted, fontSize = 11.sp)
                     }
-                    TrackList(searchResults, controller, onAdd = { pendingTrack = it }) { track -> startQueue(searchResults, track, "search") }
+                    TrackList(searchResults, controller, onAdd = { pendingTrack = it }, onManage = { managingTrack = it }) { track -> startQueue(searchResults, track, "search") }
                 }
                 "playlists" -> {
-                    SectionTitle("پلی‌لیست‌ها", "${playlists.size} لیست")
-                    OutlinedButton(onClick = { showCreatePlaylist = true }) { Text("ساخت پلی‌لیست +") }
+                    SectionTitle("Playlists‌ها", "${playlists.size} lists")
+                    OutlinedButton(onClick = { showCreatePlaylist = true }) { Text("Create Playlists +") }
                     playlists.forEach { (name, list) ->
                         Card(
                             Modifier.fillMaxWidth().padding(vertical = 5.dp).clickable {
@@ -187,7 +189,7 @@ fun MusicApp(
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(name, color = TextMain, fontWeight = FontWeight.Bold)
-                                    Text("${list.size} آهنگ", color = Muted)
+                                    Text("${list.size} tracks", color = Muted)
                                 }
                                 IconButton(onClick = { startQueue(list, list.firstOrNull() ?: return@IconButton, "playlist:$name") }) {
                                     Icon(Icons.Default.PlayArrow, null, tint = Gold)
@@ -197,16 +199,16 @@ fun MusicApp(
                     }
                 }
                 "playlist_detail" -> {
-                    SectionTitle("محتوای پلی‌لیست", "${selectedPlaylist.size} آهنگ")
+                    SectionTitle("محتوای Playlists", "${selectedPlaylist.size} tracks")
                     Row {
-                        ActionChip("Shuffle پلی‌لیست", shuffle, Icons.Default.Shuffle) {
+                        ActionChip("Shuffle Playlists", shuffle, Icons.Default.Shuffle) {
                             val next = !shuffle
                             applyShuffleToCurrentContext(next)
                         }
                         Spacer(Modifier.width(8.dp))
-                        TextButton(onClick = { tab = "playlists" }) { Text("بازگشت") }
+                        TextButton(onClick = { tab = "playlists" }) { Text("Back") }
                     }
-                    TrackList(selectedPlaylist, controller, onAdd = { pendingTrack = it }) { track ->
+                    TrackList(selectedPlaylist, controller, onAdd = { pendingTrack = it }, onManage = { managingTrack = it }) { track ->
                         startQueue(selectedPlaylist, track, "playlist:$selectedPlaylistName")
                     }
                 }
@@ -231,12 +233,12 @@ fun MusicApp(
     if (showCreatePlaylist) {
         AlertDialog(
             onDismissRequest = { showCreatePlaylist = false },
-            title = { Text("پلی‌لیست جدید", color = TextMain) },
+            title = { Text("Playlists جدید", color = TextMain) },
             text = {
                 Column {
                     OutlinedTextField(value = playlistName, onValueChange = { playlistName = it },
-                        label = { Text("نام پلی‌لیست") })
-                    Text("بعد از ساخت، از دکمه + کنار هر آهنگ آن را به این پلی‌لیست اضافه کن.", color = Muted)
+                        label = { Text("نام Playlists") })
+                    Text("بعد از Create، از دکمه + کنار هر tracks آن را به این Playlists اضافه کن.", color = Muted)
                 }
             },
             confirmButton = {
@@ -244,9 +246,9 @@ fun MusicApp(
                     if (playlistName.isNotBlank() && !playlists.containsKey(playlistName.trim())) persistPlaylists(playlists + (playlistName.trim() to emptyList()))
                     playlistName = ""
                     showCreatePlaylist = false
-                }) { Text("ساخت") }
+                }) { Text("Create") }
             },
-            dismissButton = { TextButton(onClick = { showCreatePlaylist = false }) { Text("لغو") } },
+            dismissButton = { TextButton(onClick = { showCreatePlaylist = false }) { Text("Cancel") } },
             containerColor = Surface
         )
     }
@@ -254,10 +256,10 @@ fun MusicApp(
     pendingTrack?.let { track ->
         AlertDialog(
             onDismissRequest = { pendingTrack = null },
-            title = { Text("افزودن به پلی‌لیست", color = TextMain) },
+            title = { Text("افزودن به Playlists", color = TextMain) },
             text = {
                 if (playlists.isEmpty()) {
-                    Text("ابتدا یک پلی‌لیست بساز.", color = Muted)
+                    Text("ابتدا یک Playlists بساز.", color = Muted)
                 } else {
                     Column {
                         playlists.forEach { (name, items) ->
@@ -269,14 +271,14 @@ fun MusicApp(
                                     pendingTrack = null
                                 }
                             ) {
-                                Text("$name  ·  ${items.size} آهنگ", color = TextMain)
+                                Text("$name  ·  ${items.size} tracks", color = TextMain)
                             }
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { pendingTrack = null }) { Text("بستن") }
+                TextButton(onClick = { pendingTrack = null }) { Text("Close") }
             },
             containerColor = Surface
         )
@@ -293,7 +295,7 @@ private fun Header() {
             color = Gold)
         Text(" MUSIC", fontSize = 11.sp, color = Ember, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
-        Text("LOCAL AUDIO PLAYER", color = Muted, fontSize = 9.sp)
+        Text("LOCAL MUSIC PLAYER", color = Muted, fontSize = 9.sp)
     }
 }
 
@@ -317,13 +319,13 @@ private fun TrackList(
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 5.dp)
                     .background(Surface, RoundedCornerShape(8.dp))
-                    .clickable { onPlay(track) }.padding(12.dp),
+                    .combinedClickable(onClick = { onPlay(track) }, onLongClick = { onManage(track) }).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (track.artworkUri != null) {
                     AsyncImage(
                         model = track.artworkUri,
-                        contentDescription = "کاور ${track.title}",
+                        contentDescription = "Artwork: ${track.title}",
                         modifier = Modifier.size(44.dp).background(Surface2, RoundedCornerShape(6.dp))
                     )
                 } else {
@@ -373,8 +375,8 @@ private fun PlayerScreen(
     onRepeat: () -> Unit,
     onBackToLibrary: () -> Unit
 ) {
-    var title by remember { mutableStateOf("چیزی در حال پخش نیست") }
-    var artist by remember { mutableStateOf("یک آهنگ انتخاب کن") }
+    var title by remember { mutableStateOf("چیزی در حال Player نیست") }
+    var artist by remember { mutableStateOf("یک tracks انتخاب کن") }
     var artwork by remember { mutableStateOf<android.net.Uri?>(null) }
     var playing by remember { mutableStateOf(false) }
     var position by remember { mutableLongStateOf(0L) }
@@ -383,8 +385,8 @@ private fun PlayerScreen(
     DisposableEffect(controller) {
         val listener = object : Player.Listener {
             override fun onMediaMetadataChanged(metadata: androidx.media3.common.MediaMetadata) {
-                title = metadata.title?.toString() ?: "بدون عنوان"
-                artist = metadata.artist?.toString() ?: "هنرمند ناشناس"
+                title = metadata.title?.toString() ?: "Unknown title"
+                artist = metadata.artist?.toString() ?: "Unknown artist"
                 artwork = metadata.artworkUri
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
@@ -400,19 +402,19 @@ private fun PlayerScreen(
         while (true) {
             position = controller?.currentPosition ?: 0L
             duration = controller?.duration?.takeIf { it > 0 } ?: 0L
-            kotlinx.coroutines.delay(500)
+            kotlinx.coroutines.delay(if (playing) 250 else 1000)
         }
     }
 
     Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        SectionTitle("اکنون در حال پخش", "NOW PLAYING")
+        SectionTitle("اکنون در حال Player", "NOW PLAYING")
         Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(18.dp)
             .background(Brush.linearGradient(listOf(Ember, Surface2, Color(0xFF100A06))),
                 RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
             if (artwork != null) {
                 AsyncImage(
                     model = artwork,
-                    contentDescription = "کاور آهنگ در حال پخش",
+                    contentDescription = "Artwork: tracks در حال Player",
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
@@ -454,7 +456,7 @@ private fun PlayerScreen(
                 )
             }
         }
-        TextButton(onClick = onBackToLibrary) { Text("بازگشت به تمام آهنگ‌ها") }
+        TextButton(onClick = onBackToLibrary) { Text("Back به All songs") }
     }
 }
 
