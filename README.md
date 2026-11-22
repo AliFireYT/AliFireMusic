@@ -37,3 +37,8 @@
 - تست سازگاری فرمت‌ها و مجوزها روی Android 16
 
 هیچ تغییری در فایل اصلی موسیقی بدون اجازه صریح کاربر انجام نمی‌شود.
+
+
+## Version 2.0.0
+
+The v2 development branch introduces the English interface, context-aware randomized playback, track rename/delete flows with Android system confirmation, and the updated black/ember launcher icon.
