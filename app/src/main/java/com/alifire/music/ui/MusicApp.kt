@@ -45,7 +45,8 @@ fun MusicApp(
     var shuffle by remember { mutableStateOf(false) }
     var repeat by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
     var activeContext by remember { mutableStateOf("library") }
-    var activeQueue by remember { mutableStateOf<List<Track>>(emptyList()) }\n    var activeSource by remember { mutableStateOf<List<Track>>(emptyList()) }
+    var activeQueue by remember { mutableStateOf<List<Track>>(emptyList()) }
+    var activeSource by remember { mutableStateOf<List<Track>>(emptyList()) }
     var selectedPlaylist by remember { mutableStateOf<List<Track>>(emptyList()) }
     var selectedPlaylistName by remember { mutableStateOf("") }
     var pendingAdd by remember { mutableStateOf<Track?>(null) }
