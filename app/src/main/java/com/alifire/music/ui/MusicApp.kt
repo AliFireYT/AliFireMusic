@@ -85,11 +85,12 @@ fun MusicApp(
         }
     }
 
-    fun startQueue(items: List<Track>, selected: Track, context: String, randomize: Boolean = shuffle) {
+    fun startQueue(items: List<Track>, selected: Track, context: String, randomize: Boolean = shuffle && activeContext == context) {
         if (items.isEmpty()) return
         val queue = if (randomize) {
             listOf(selected) + items.filterNot { it.id == selected.id }.shuffled()
         } else items
+        shuffle = randomize
         activeContext = context
         activeSource = items.toList()
         activeQueue = queue
