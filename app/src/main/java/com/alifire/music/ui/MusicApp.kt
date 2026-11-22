@@ -91,6 +91,7 @@ fun MusicApp(
             listOf(selected) + items.filterNot { it.id == selected.id }.shuffled()
         } else items
         activeContext = context
+        activeSource = items.toList()
         activeQueue = queue
         val startIndex = if (randomize) 0 else queue.indexOfFirst { it.id == selected.id }.coerceAtLeast(0)
         controller?.setMediaItems(queue.map { it.toMediaItem() }, startIndex, 0L)
@@ -115,7 +116,15 @@ fun MusicApp(
         containerColor = Bg,
         bottomBar = {
             NavigationBar(containerColor = Surface, contentColor = TextMain) {
-                NavigationBarItem(tab == "library", { tab = "library" }, { Icon(Icons.Default.LibraryMusic, null) }, label = { Text("Library") })
+                NavigationBarItem(tab == "library", {
+                    if (activeContext == "search" && tracks.isNotEmpty()) {
+                        val current = controller?.currentMediaItem?.mediaId?.toLongOrNull()
+                            ?.let { id -> tracks.firstOrNull { it.id == id } }
+                            ?: tracks.first()
+                        startQueue(tracks, current, "library", shuffle)
+                    }
+                    tab = "library"
+                }, { Icon(Icons.Default.LibraryMusic, null) }, label = { Text("Library") })
                 NavigationBarItem(tab == "search", { tab = "search" }, { Icon(Icons.Default.Search, null) }, label = { Text("Search") })
                 NavigationBarItem(tab == "playlists", { tab = "playlists" }, { Icon(Icons.Default.QueueMusic, null) }, label = { Text("Playlists") })
                 NavigationBarItem(tab == "player", { tab = "player" }, { Icon(Icons.Default.GraphicEq, null) }, label = { Text("Player") })
@@ -132,8 +141,8 @@ fun MusicApp(
                 "library" -> {
                     SectionTitle("All songs", "${tracks.size} tracks")
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        ActionChip("Shuffle library", shuffle, Icons.Default.Shuffle) {
-                            applyShuffleToCurrentContext(!shuffle, tracks, "library")
+                        ActionChip("Shuffle library", shuffle && activeContext == "library", Icons.Default.Shuffle) {
+                            applyShuffleToCurrentContext(!(shuffle && activeContext == "library"), tracks, "library")
                         }
                         Spacer(Modifier.width(8.dp))
                         OutlinedButton(onClick = onRescan) { Text("Rescan") }
@@ -157,8 +166,8 @@ fun MusicApp(
                         )
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        ActionChip("Shuffle results", shuffle, Icons.Default.Shuffle) {
-                            applyShuffleToCurrentContext(!shuffle, searchResults, "search")
+                        ActionChip("Shuffle results", shuffle && activeContext == "search", Icons.Default.Shuffle) {
+                            applyShuffleToCurrentContext(!(shuffle && activeContext == "search"), searchResults, "search")
                         }
                         Spacer(Modifier.width(8.dp))
                         Text("Only plays tracks in these results", color = Muted, fontSize = 11.sp)
@@ -199,8 +208,8 @@ fun MusicApp(
                 "playlist_detail" -> {
                     SectionTitle(selectedPlaylistName, "${selectedPlaylist.size} tracks")
                     Row {
-                        ActionChip("Shuffle playlist", shuffle, Icons.Default.Shuffle) {
-                            applyShuffleToCurrentContext(!shuffle, selectedPlaylist, "playlist:$selectedPlaylistName")
+                        ActionChip("Shuffle playlist", shuffle && activeContext == "playlist:$selectedPlaylistName", Icons.Default.Shuffle) {
+                            applyShuffleToCurrentContext(!(shuffle && activeContext == "playlist:$selectedPlaylistName"), selectedPlaylist, "playlist:$selectedPlaylistName")
                         }
                         Spacer(Modifier.width(8.dp))
                         TextButton(onClick = { tab = "playlists" }) { Text("Back") }
