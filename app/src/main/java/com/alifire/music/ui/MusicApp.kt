@@ -85,19 +85,36 @@ fun MusicApp(
         }
     }
 
+    DisposableEffect(controller) {
+        val listener = object : Player.Listener {
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                shuffle = shuffleModeEnabled
+            }
+            override fun onRepeatModeChanged(repeatMode: Int) {
+                repeat = repeatMode
+            }
+        }
+        controller?.addListener(listener)
+        controller?.let {
+            shuffle = it.shuffleModeEnabled
+            repeat = it.repeatMode
+        }
+        onDispose { controller?.removeListener(listener) }
+    }
+
     fun startQueue(items: List<Track>, selected: Track, context: String, randomize: Boolean = shuffle && activeContext == context) {
         if (items.isEmpty()) return
-        val queue = if (randomize) {
-            listOf(selected) + items.filterNot { it.id == selected.id }.shuffled()
-        } else items
+        // Keep the context queue in its original order and let ExoPlayer own
+        // shuffle traversal. This avoids a manually shuffled, frozen queue and
+        // keeps previous/next plus system media controls in sync.
+        val queue = items.distinctBy { it.id }
+        val selectedIndex = queue.indexOfFirst { it.id == selected.id }.coerceAtLeast(0)
         shuffle = randomize
         activeContext = context
-        activeSource = items.toList()
+        activeSource = queue
         activeQueue = queue
-        val startIndex = if (randomize) 0 else queue.indexOfFirst { it.id == selected.id }.coerceAtLeast(0)
-        controller?.setMediaItems(queue.map { it.toMediaItem() }, startIndex, 0L)
-        // The queue itself is shuffled, so the player must not reshuffle it a second time.
-        controller?.shuffleModeEnabled = false
+        controller?.setMediaItems(queue.map { it.toMediaItem() }, selectedIndex, 0L)
+        controller?.shuffleModeEnabled = randomize
         controller?.repeatMode = repeat
         controller?.prepare()
         controller?.play()
