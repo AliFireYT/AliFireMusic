@@ -29,6 +29,18 @@ class MainActivity : ComponentActivity() {
     private var pendingMediaChange: (() -> Unit)? = null
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         if (it) refreshLibrary()
+        requestNotificationPermission()
+    }
+    private val notificationPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* Android owns the notification permission result. */ }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
     private val mediaChangePermission = registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -44,6 +56,7 @@ class MainActivity : ComponentActivity() {
             Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
         if (ContextCompat.checkSelfPermission(this, readPermission) == PackageManager.PERMISSION_GRANTED) {
             refreshLibrary()
+            requestNotificationPermission()
         } else permission.launch(readPermission)
 
         setContent {
