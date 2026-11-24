@@ -3,6 +3,7 @@ package com.alifire.music.data
 import android.content.ContentUris
 import android.content.Context
 import android.provider.MediaStore
+import android.util.Log
 import com.alifire.music.model.Track
 
 object AudioLibrary {
@@ -17,6 +18,7 @@ object AudioLibrary {
             MediaStore.Audio.Media.ALBUM_ID
         )
         val result = mutableListOf<Track>()
+        val artworkCache = mutableMapOf<Long, ByteArray?>()
         val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
         context.contentResolver.query(
             collection, projection, selection, null,
@@ -30,6 +32,20 @@ object AudioLibrary {
             val albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
+                val albumId = cursor.getLong(albumIdCol)
+                val artworkUri = ContentUris.withAppendedId(
+                    MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI,
+                    albumId
+                )
+                val artworkData = artworkCache.getOrPut(albumId) {
+                    try {
+                        context.contentResolver.openInputStream(artworkUri)?.use { stream ->
+                            stream.readBytes().takeIf { it.isNotEmpty() && it.size <= 5 * 1024 * 1024 }
+                        }
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
                 result += Track(
                     id = id,
                     title = cursor.getString(titleCol) ?: "Unknown title",
@@ -37,11 +53,9 @@ object AudioLibrary {
                     album = cursor.getString(albumCol) ?: "Unknown album",
                     durationMs = cursor.getLong(durationCol),
                     uri = ContentUris.withAppendedId(collection, id),
-                    albumId = cursor.getLong(albumIdCol),
-                    artworkUri = ContentUris.withAppendedId(
-                        MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI,
-                        cursor.getLong(albumIdCol)
-                    )
+                    albumId = albumId,
+                    artworkUri = artworkUri,
+                    artworkData = artworkData
                 )
             }
         }
