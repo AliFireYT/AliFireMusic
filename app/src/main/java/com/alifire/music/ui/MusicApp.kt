@@ -102,18 +102,23 @@ fun MusicApp(
         onDispose { controller?.removeListener(listener) }
     }
 
-    fun startQueue(items: List<Track>, selected: Track, context: String, randomize: Boolean = shuffle && activeContext == context) {
+    fun startQueue(
+        items: List<Track>,
+        selected: Track,
+        context: String,
+        randomize: Boolean = shuffle && activeContext == context,
+        startPositionMs: Long = 0L
+    ) {
         if (items.isEmpty()) return
         // Keep the context queue in its original order and let ExoPlayer own
-        // shuffle traversal. This avoids a manually shuffled, frozen queue and
-        // keeps previous/next plus system media controls in sync.
+        // shuffle traversal so next/previous and system controls share one order.
         val queue = items.distinctBy { it.id }
         val selectedIndex = queue.indexOfFirst { it.id == selected.id }.coerceAtLeast(0)
         shuffle = randomize
         activeContext = context
         activeSource = queue
         activeQueue = queue
-        controller?.setMediaItems(queue.map { it.toMediaItem() }, selectedIndex, 0L)
+        controller?.setMediaItems(queue.map { it.toMediaItem() }, selectedIndex, startPositionMs)
         controller?.shuffleModeEnabled = randomize
         controller?.repeatMode = repeat
         controller?.prepare()
@@ -122,12 +127,17 @@ fun MusicApp(
     }
 
     fun applyShuffleToCurrentContext(enabled: Boolean, source: List<Track> = activeSource, context: String = activeContext) {
-        shuffle = enabled
-        if (source.isEmpty()) return
+        if (source.isEmpty()) {
+            shuffle = enabled
+            controller?.shuffleModeEnabled = enabled
+            return
+        }
         val currentId = controller?.currentMediaItem?.mediaId?.toLongOrNull()
         val current = source.firstOrNull { it.id == currentId }
-            ?: if (enabled) source.shuffled().first() else source.first()
-        startQueue(source, current, context, enabled)
+        val selected = current ?: if (enabled) source.shuffled().first() else source.first()
+        // Toggling shuffle must not restart the current song from the beginning.
+        val position = if (current != null) controller?.currentPosition ?: 0L else 0L
+        startQueue(source, selected, context, enabled, position)
     }
 
     Scaffold(
