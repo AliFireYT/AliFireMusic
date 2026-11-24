@@ -12,7 +12,8 @@ data class Track(
     val durationMs: Long,
     val uri: Uri,
     val albumId: Long?,
-    val artworkUri: Uri?
+    val artworkUri: Uri?,
+    val artworkData: ByteArray? = null
 ) {
     fun toMediaItem(): MediaItem = MediaItem.Builder()
         .setMediaId(id.toString())
@@ -23,6 +24,7 @@ data class Track(
                 .setArtist(artist)
                 .setAlbumTitle(album)
                 .setArtworkUri(artworkUri)
+                .setArtworkData(artworkData, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
                 .build()
         )
         .build()
